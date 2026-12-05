@@ -145,6 +145,15 @@ This change adds a check. No actionable merge risk was found.')"
 ok "risk prose does not hide a high label" "RESULT=RISK" \
    "$(verdict '<li>Merge Risk: High</li>
 No actionable merge risk was found.')"
+ok "risk prose does not switch off the marker fallback" "RESULT=RISK" \
+   "$(verdict '<!-- final_review_risk_coverage:{"coveredCommitId":"x","kind":"reviewed"} -->
+**Merge-Risk:** **🟠 High**
+No actionable merge risk was found.')"
+ok "risk prose in another case" "" \
+   "$(verdict '**Merge Risk:** **⚪ Minimal**
+No Actionable Merge Risks Were Found.')"
+ok "risk level wrapped to the next line blocks" "RESULT=RISK" "$(verdict 'Merge Risk: 🟠
+High')"
 ok "risk label mid-line" "RESULT=RISK" "$(verdict 'Summary · Merge Risk: 🟠 High')"
 ok "coverage marker with no readable level blocks" "RESULT=RISK" \
    "$(verdict '<!-- final_review_risk_coverage:{"coveredCommitId":"x","kind":"reviewed"} -->')"

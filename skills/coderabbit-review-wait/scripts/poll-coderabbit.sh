@@ -532,14 +532,23 @@ classify_bodies() {
   # no level this can read withholds CLEAN too, so a respelled label fails
   # closed. The summary prose under the label says "No actionable merge risk
   # was found"; read as a label, "was" became a level and a Minimal review
-  # returned RESULT=RISK (sepia#315, #318). That one sentence is deleted
-  # before the read and nothing else changes: three review rounds showed
-  # that telling a label from prose by its shape opened a fail-open each time.
-  risk=$(printf '%s\n' "$bodies" | icon_tally | sed -E 's/[Nn]o actionable merge risk was (found|identified)//g' \
-    | grep -ioE 'Merge Risk[^A-Za-z]*[A-Za-z]+' | grep -viE '[^a-z]minimal$')
+  # returned RESULT=RISK (sepia#315, #318). That sentence (any case, whole
+  # words) is deleted once, and both the level read and the coverage-marker
+  # fallback read the text without it, so the sentence can neither raise a
+  # risk nor switch the fallback off. Three review rounds showed that telling
+  # a label from prose by its shape opened a fail-open each time.
+  local risk_text
+  risk_text=$(printf '%s\n' "$bodies" | icon_tally \
+    | sed -E 's/(^|[^A-Za-z])no actionable merge risks? (was|were) (found|identified)([^A-Za-z]|$)/\1\4/gI')
+  risk=$(printf '%s\n' "$risk_text" | grep -ioE 'Merge Risk[^A-Za-z]*[A-Za-z]+' | grep -viE '[^a-z]minimal$')
   if [ -z "$risk" ] && printf '%s\n' "$bodies" | grep -q 'final_review_risk_coverage' \
-     && ! printf '%s\n' "$bodies" | icon_tally | grep -iqE 'Merge Risk[^A-Za-z]*[A-Za-z]+'; then
+     && ! printf '%s\n' "$risk_text" | grep -iqE 'Merge Risk[^A-Za-z]*[A-Za-z]+'; then
     risk="Merge Risk: (no level readable next to a final_review_risk_coverage marker)"
+  fi
+  # A label with no level on its line (the level wrapped onto the next line)
+  # cannot be read either; it withholds CLEAN with or without a marker.
+  if [ -z "$risk" ] && printf '%s\n' "$risk_text" | grep -iqE 'Merge Risk[^A-Za-z]*$'; then
+    risk="Merge Risk: (a label with no level on its line)"
   fi
   case "$risk" in
     "") ;;
