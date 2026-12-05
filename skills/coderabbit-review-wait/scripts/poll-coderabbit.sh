@@ -14,6 +14,7 @@
 #                                 review -- sit in a collapsed body section
 #   RESULT=PREMERGE count=N       otherwise clean, but N pre-merge checks failed
 #   RESULT=RISK                   otherwise clean, but the summary states a Merge Risk above Minimal
+#                                 or carries a risk label / coverage marker with no readable level
 #   RESULT=SUGGESTIONS count=N    inline comments on head, or CHANGES_REQUESTED
 #   RESULT=MISCOUNT claimed=N counted=M   the reviewer's own count exceeds ours -- the gap is the finding
 #   RESULT=UNREPLIED count=N      N resolved threads carry no human reply
@@ -526,29 +527,33 @@ classify_bodies() {
   # The November 2026 summary states a Merge Risk level next to its completion
   # marker. Only "Minimal" was measured (coralline#112, calico-claude#91), so
   # every stated level is read -- the first word after the label, in any case,
-  # past any emphasis, colon, dash, table bar or emoji -- and any level other
-  # than Minimal withholds CLEAN: a risk the reviewer names in the summary
-  # creates no inline comment to count. The label is read only where a label
-  # sits, at the start of a line once markup is stripped: the prose under it
-  # says "No actionable merge risk was found", and read anywhere, "was" became
-  # a level (sepia#315, a Minimal summary returned RESULT=RISK). A label line
-  # with no level on it, or a coverage marker with no label line, withholds
-  # CLEAN too, so a respelled or re-wrapped label fails closed.
-  risk_re='^[^A-Za-z]*Merge Risk'
-  risk=$(printf '%s\n' "$bodies" | icon_tally | grep -ioE "${risk_re}[^A-Za-z]*[A-Za-z]+" | grep -viE '[^a-z]minimal$')
+  # anywhere on a line -- and any level other than Minimal withholds CLEAN: a
+  # risk the reviewer names in the summary creates no inline comment to count.
+  # A label is set off from its level by markup (a colon, emphasis, a dash, a
+  # table bar, an emoji); the summary prose under it is not ("No actionable
+  # merge risk was found"), and read as a label, "was" became a level
+  # (sepia#315). So the separator must hold one character that is neither a
+  # letter nor a space. A label with nothing after it on its line (a level
+  # wrapped onto the next line), or a coverage marker with no label at all,
+  # withholds CLEAN too, so a respelled or re-wrapped label fails closed.
+  risk_re='Merge Risk[^A-Za-z]*[^A-Za-z ][^A-Za-z]*[A-Za-z]+'
+  risk=$(printf '%s\n' "$bodies" | icon_tally | grep -ioE "$risk_re" | grep -viE '[^a-z]minimal$')
   if [ -z "$risk" ]; then
-    if printf '%s\n' "$bodies" | icon_tally | grep -iE "$risk_re" | grep -viqE "${risk_re}[^A-Za-z]*[A-Za-z]+"; then
-      risk="Merge Risk: (a label line with no level readable on it)"
+    if printf '%s\n' "$bodies" | icon_tally | grep -iqE 'Merge Risk[^A-Za-z]*$'; then
+      risk="(unreadable) a Merge Risk label with no level on its line"
     elif printf '%s\n' "$bodies" | grep -q 'final_review_risk_coverage' \
-       && ! printf '%s\n' "$bodies" | icon_tally | grep -iqE "$risk_re"; then
-      risk="Merge Risk: (no level readable next to a final_review_risk_coverage marker)"
+       && ! printf '%s\n' "$bodies" | icon_tally | grep -iqE 'Merge Risk'; then
+      risk="(unreadable) a final_review_risk_coverage marker with no Merge Risk label"
     fi
   fi
   case "$risk" in
     "") ;;
     *)
       echo
-      echo "CodeRabbit's summary states a merge risk above Minimal:"
+      case "$risk" in
+        "(unreadable)"*) echo "CodeRabbit's merge risk could not be read (treated as not Minimal):" ;;
+        *) echo "CodeRabbit's summary states a merge risk above Minimal:" ;;
+      esac
       echo "------------------------------------------------------------"
       printf '%s\n' "$risk"
       printf '%s\n' "$bodies" | sed -n '/final_review_risk_coverage/,/final_review_risk_end/p' \
