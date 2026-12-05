@@ -461,7 +461,7 @@ SHADOWEOF
 # bucket that withholds CLEAN (with its RESULT= line). Returns 0 when it
 # decided the verdict, 1 when nothing here blocks CLEAN.
 classify_bodies() {
-  local bodies="$1" hidden n premerge failed risk verdict=""
+  local bodies="$1" hidden n premerge failed risk risk_re verdict=""
   printf '%s\n' "$bodies" | grep -oE 'Actionable comments posted: [0-9]+|No actionable comments were generated' | tail -1
   # No head -N: a body with more counted sections than the cap would silently
   # drop the overflow from the total. awk sums every line it is given.
@@ -530,10 +530,13 @@ classify_bodies() {
   # withholds CLEAN: a risk the reviewer names in the summary creates no inline
   # comment to count. A body that carries the new format's coverage marker but
   # no level this can read withholds CLEAN too, so a respelled label fails
-  # closed.
-  risk=$(printf '%s\n' "$bodies" | icon_tally | grep -ioE 'Merge Risk[^A-Za-z]*[A-Za-z]+' | grep -viE '[^a-z]minimal$')
+  # closed. The label needs its colon: the summary prose under it says "No
+  # actionable merge risk was found", and without the colon "was" read as a
+  # level (sepia#315, a Minimal summary returned RESULT=RISK).
+  risk_re='Merge Risk[^A-Za-z:]*:[^A-Za-z]*[A-Za-z]+'
+  risk=$(printf '%s\n' "$bodies" | icon_tally | grep -ioE "$risk_re" | grep -viE '[^a-z]minimal$')
   if [ -z "$risk" ] && printf '%s\n' "$bodies" | grep -q 'final_review_risk_coverage' \
-     && ! printf '%s\n' "$bodies" | icon_tally | grep -iqE 'Merge Risk[^A-Za-z]*[A-Za-z]+'; then
+     && ! printf '%s\n' "$bodies" | icon_tally | grep -iqE "$risk_re"; then
     risk="Merge Risk: (no level readable next to a final_review_risk_coverage marker)"
   fi
   case "$risk" in

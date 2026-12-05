@@ -139,6 +139,9 @@ ok "risk level is the word after the label" "RESULT=RISK" "$(verdict 'Merge Risk
 ok "any non-minimal risk line blocks" "RESULT=RISK" \
    "$(verdict 'Merge Risk: High · up to `aaaaa`
 Merge Risk: Minimal · up to `bbbbb`')"
+ok "risk prose under a minimal label blocks nothing" "" \
+   "$(verdict '**Merge Risk:** **⚪ Minimal** · up to `7dcad`
+This change adds a check. No actionable merge risk was found.')"
 ok "coverage marker with no readable level blocks" "RESULT=RISK" \
    "$(verdict '<!-- final_review_risk_coverage:{"coveredCommitId":"x","kind":"reviewed"} -->')"
 
