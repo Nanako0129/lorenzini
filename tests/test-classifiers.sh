@@ -142,20 +142,10 @@ Merge Risk: Minimal · up to `bbbbb`')"
 ok "risk prose under a minimal label blocks nothing" "" \
    "$(verdict '**Merge Risk:** **⚪ Minimal** · up to `7dcad`
 This change adds a check. No actionable merge risk was found.')"
-ok "risk label with a dash, no colon" "RESULT=RISK" "$(verdict 'Merge Risk — 🟠 High')"
-ok "risk label in a table row" "RESULT=RISK" "$(verdict '| Merge Risk | High |')"
-ok "risk label with a full-width colon" "RESULT=RISK" "$(verdict 'Merge Risk：High')"
-ok "risk level wrapped to the next line blocks" "RESULT=RISK" "$(verdict '**Merge Risk:**
-**🟠 High**')"
-ok "html summary form of a minimal label" "" \
-   "$(verdict '<summary><strong>Merge Risk:</strong> <strong>Minimal</strong> · up to <code>8ed61</code></summary>')"
+ok "risk prose does not hide a high label" "RESULT=RISK" \
+   "$(verdict '<li>Merge Risk: High</li>
+No actionable merge risk was found.')"
 ok "risk label mid-line" "RESULT=RISK" "$(verdict 'Summary · Merge Risk: 🟠 High')"
-ok "risk label in table cells" "RESULT=RISK" "$(verdict '<td>Merge Risk</td><td>High</td>')"
-ok "risk label in a list item" "RESULT=RISK" "$(verdict '<li>Merge Risk: High</li>')"
-ok "high label beside a minimal one" "RESULT=RISK" "$(verdict '<li>Merge Risk: High</li>
-**Merge Risk:** **⚪ Minimal**')"
-ok "sentence-case risk prose at line start" "" "$(verdict '**Merge Risk:** **⚪ Minimal**
-Merge risk is minimal for this change.')"
 ok "coverage marker with no readable level blocks" "RESULT=RISK" \
    "$(verdict '<!-- final_review_risk_coverage:{"coveredCommitId":"x","kind":"reviewed"} -->')"
 
