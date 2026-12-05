@@ -526,18 +526,23 @@ classify_bodies() {
   # The November 2026 summary states a Merge Risk level next to its completion
   # marker. Only "Minimal" was measured (coralline#112, calico-claude#91), so
   # every stated level is read -- the first word after the label, in any case,
-  # past any emphasis, colon or emoji -- and any level other than Minimal
-  # withholds CLEAN: a risk the reviewer names in the summary creates no inline
-  # comment to count. A body that carries the new format's coverage marker but
-  # no level this can read withholds CLEAN too, so a respelled label fails
-  # closed. The label needs its colon: the summary prose under it says "No
-  # actionable merge risk was found", and without the colon "was" read as a
-  # level (sepia#315, a Minimal summary returned RESULT=RISK).
-  risk_re='Merge Risk[^A-Za-z:]*:[^A-Za-z]*[A-Za-z]+'
-  risk=$(printf '%s\n' "$bodies" | icon_tally | grep -ioE "$risk_re" | grep -viE '[^a-z]minimal$')
-  if [ -z "$risk" ] && printf '%s\n' "$bodies" | grep -q 'final_review_risk_coverage' \
-     && ! printf '%s\n' "$bodies" | icon_tally | grep -iqE "$risk_re"; then
-    risk="Merge Risk: (no level readable next to a final_review_risk_coverage marker)"
+  # past any emphasis, colon, dash, table bar or emoji -- and any level other
+  # than Minimal withholds CLEAN: a risk the reviewer names in the summary
+  # creates no inline comment to count. The label is read only where a label
+  # sits, at the start of a line once markup is stripped: the prose under it
+  # says "No actionable merge risk was found", and read anywhere, "was" became
+  # a level (sepia#315, a Minimal summary returned RESULT=RISK). A label line
+  # with no level on it, or a coverage marker with no label line, withholds
+  # CLEAN too, so a respelled or re-wrapped label fails closed.
+  risk_re='^[^A-Za-z]*Merge Risk'
+  risk=$(printf '%s\n' "$bodies" | icon_tally | grep -ioE "${risk_re}[^A-Za-z]*[A-Za-z]+" | grep -viE '[^a-z]minimal$')
+  if [ -z "$risk" ]; then
+    if printf '%s\n' "$bodies" | icon_tally | grep -iE "$risk_re" | grep -viqE "${risk_re}[^A-Za-z]*[A-Za-z]+"; then
+      risk="Merge Risk: (a label line with no level readable on it)"
+    elif printf '%s\n' "$bodies" | grep -q 'final_review_risk_coverage' \
+       && ! printf '%s\n' "$bodies" | icon_tally | grep -iqE "$risk_re"; then
+      risk="Merge Risk: (no level readable next to a final_review_risk_coverage marker)"
+    fi
   fi
   case "$risk" in
     "") ;;
