@@ -154,6 +154,11 @@ ok "risk prose in another case" "" \
 No Actionable Merge Risks Were Found.')"
 ok "risk level wrapped to the next line blocks" "RESULT=RISK" "$(verdict 'Merge Risk: 🟠
 High')"
+ok "prose ending in merge risk blocks nothing" "" \
+   "$(verdict '**Merge Risk:** **⚪ Minimal**
+This change has low merge risk.')"
+ok "label whose level slot holds the sentence blocks" "RESULT=RISK" \
+   "$(verdict '**Merge Risk:** No actionable merge risk was found. **⚪ Minimal**')"
 ok "risk label mid-line" "RESULT=RISK" "$(verdict 'Summary · Merge Risk: 🟠 High')"
 ok "coverage marker with no readable level blocks" "RESULT=RISK" \
    "$(verdict '<!-- final_review_risk_coverage:{"coveredCommitId":"x","kind":"reviewed"} -->')"

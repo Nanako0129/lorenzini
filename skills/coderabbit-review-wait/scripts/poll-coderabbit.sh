@@ -533,28 +533,35 @@ classify_bodies() {
   # closed. The summary prose under the label says "No actionable merge risk
   # was found"; read as a label, "was" became a level and a Minimal review
   # returned RESULT=RISK (sepia#315, #318). That sentence (any case, whole
-  # words) is deleted once, and both the level read and the coverage-marker
+  # words; the wording measured on sepia#315 and #318) is replaced by a
+  # placeholder word once, and both the level read and the coverage-marker
   # fallback read the text without it, so the sentence can neither raise a
   # risk nor switch the fallback off. Three review rounds showed that telling
   # a label from prose by its shape opened a fail-open each time.
   local risk_text
   risk_text=$(printf '%s\n' "$bodies" | icon_tally \
-    | sed -E 's/(^|[^A-Za-z])no actionable merge risks? (was|were) (found|identified)([^A-Za-z]|$)/\1\4/gI')
+    | sed -E 's/(^|[^A-Za-z])no actionable merge risks? (was|were) (found|identified)([^A-Za-z]|$)/\1NORISKSENTENCE\4/gI')
   risk=$(printf '%s\n' "$risk_text" | grep -ioE 'Merge Risk[^A-Za-z]*[A-Za-z]+' | grep -viE '[^a-z]minimal$')
   if [ -z "$risk" ] && printf '%s\n' "$bodies" | grep -q 'final_review_risk_coverage' \
      && ! printf '%s\n' "$risk_text" | grep -iqE 'Merge Risk[^A-Za-z]*[A-Za-z]+'; then
     risk="Merge Risk: (no level readable next to a final_review_risk_coverage marker)"
   fi
-  # A label with no level on its line (the level wrapped onto the next line)
-  # cannot be read either; it withholds CLEAN with or without a marker.
-  if [ -z "$risk" ] && printf '%s\n' "$risk_text" | grep -iqE 'Merge Risk[^A-Za-z]*$'; then
+  # A label (with its colon) and no level on its line -- the level wrapped
+  # onto the next line -- cannot be read either; it withholds CLEAN with or
+  # without a marker. Prose ending in "merge risk" has no colon and is not
+  # matched. The placeholder word keeps a label whose level slot held the
+  # sentence from reading through to a later "Minimal".
+  if [ -z "$risk" ] && printf '%s\n' "$risk_text" | grep -iqE 'Merge Risk[*_]*:[^A-Za-z]*$'; then
     risk="Merge Risk: (a label with no level on its line)"
   fi
   case "$risk" in
     "") ;;
     *)
       echo
-      echo "CodeRabbit's summary states a merge risk above Minimal:"
+      case "$risk" in
+        "Merge Risk: ("*) echo "CodeRabbit's merge risk level could not be read (treated as not Minimal):" ;;
+        *) echo "CodeRabbit's summary states a merge risk above Minimal:" ;;
+      esac
       echo "------------------------------------------------------------"
       printf '%s\n' "$risk"
       printf '%s\n' "$bodies" | sed -n '/final_review_risk_coverage/,/final_review_risk_end/p' \
