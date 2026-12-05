@@ -139,6 +139,27 @@ ok "risk level is the word after the label" "RESULT=RISK" "$(verdict 'Merge Risk
 ok "any non-minimal risk line blocks" "RESULT=RISK" \
    "$(verdict 'Merge Risk: High · up to `aaaaa`
 Merge Risk: Minimal · up to `bbbbb`')"
+ok "risk prose under a minimal label blocks nothing" "" \
+   "$(verdict '**Merge Risk:** **⚪ Minimal** · up to `7dcad`
+This change adds a check. No actionable merge risk was found.')"
+ok "risk prose does not hide a high label" "RESULT=RISK" \
+   "$(verdict '<li>Merge Risk: High</li>
+No actionable merge risk was found.')"
+ok "risk prose does not switch off the marker fallback" "RESULT=RISK" \
+   "$(verdict '<!-- final_review_risk_coverage:{"coveredCommitId":"x","kind":"reviewed"} -->
+**Merge-Risk:** **🟠 High**
+No actionable merge risk was found.')"
+ok "risk prose in another case" "" \
+   "$(verdict '**Merge Risk:** **⚪ Minimal**
+No Actionable Merge Risks Were Found.')"
+ok "risk level wrapped to the next line blocks" "RESULT=RISK" "$(verdict 'Merge Risk: 🟠
+High')"
+ok "prose ending in merge risk blocks nothing" "" \
+   "$(verdict '**Merge Risk:** **⚪ Minimal**
+This change has low merge risk.')"
+ok "label whose level slot holds the sentence blocks" "RESULT=RISK" \
+   "$(verdict '**Merge Risk:** No actionable merge risk was found. **⚪ Minimal**')"
+ok "risk label mid-line" "RESULT=RISK" "$(verdict 'Summary · Merge Risk: 🟠 High')"
 ok "coverage marker with no readable level blocks" "RESULT=RISK" \
    "$(verdict '<!-- final_review_risk_coverage:{"coveredCommitId":"x","kind":"reviewed"} -->')"
 
